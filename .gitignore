@@ -1,0 +1,31 @@
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Entornos virtuales y Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Grabaciones de audio
+*.wav
+*.mp3
+*.ogg
+*.m4a
+*.flac
+*.pcm
+*.opus
+*.webm
+recordings/
+audio/
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

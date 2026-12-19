@@ -1,0 +1,49 @@
+{
+  "business_name": "Spa Demo (ficticio)",
+  "currency": "MXN",
+  "assumptions": {
+    "note": "Parámetros operativos confirmados por Gael (lunes a sábado 09:00–19:00 America/Mexico_City, domingo cerrado, 2 citas simultáneas por servicio).",
+    "timezone": "America/Mexico_City",
+    "default_max_concurrent_per_service": 2,
+    "business_hours": {
+      "monday": { "open": "09:00", "close": "19:00" },
+      "tuesday": { "open": "09:00", "close": "19:00" },
+      "wednesday": { "open": "09:00", "close": "19:00" },
+      "thursday": { "open": "09:00", "close": "19:00" },
+      "friday": { "open": "09:00", "close": "19:00" },
+      "saturday": { "open": "09:00", "close": "19:00" },
+      "sunday": null
+    }
+  },
+  "transfer_rules": {
+    "always_transfer_on_refund": true,
+    "transfer_on_explicit_human_request": true,
+    "transfer_on_unresolvable": true
+  },
+  "services": [
+    {
+      "code": "manicure",
+      "name": "Manicure",
+      "duration_minutes": 120,
+      "price_mxn_cents": 25000
+    },
+    {
+      "code": "pedicure",
+      "name": "Pedicure",
+      "duration_minutes": 120,
+      "price_mxn_cents": 25000
+    },
+    {
+      "code": "full_body_massage",
+      "name": "Masaje de cuerpo completo",
+      "duration_minutes": 60,
+      "price_mxn_cents": 50000
+    },
+    {
+      "code": "facial",
+      "name": "Facial",
+      "duration_minutes": 30,
+      "price_mxn_cents": 20000
+    }
+  ]
+}

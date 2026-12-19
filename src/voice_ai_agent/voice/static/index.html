@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Spa Demo — Agente de Voz (F3)</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    body {
+      max-width: 960px;
+      margin: 24px auto;
+      padding: 0 16px;
+      background: #f8fafc;
+      color: #0f172a;
+      line-height: 1.5;
+    }
+    h1 { margin-bottom: 4px; }
+    .subtitle { color: #475569; margin-top: 0; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+    }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    button {
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 0;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #startBtn { background: #0f766e; color: #ffffff; }
+    #startBtn:disabled { background: #94a3b8; cursor: not-allowed; }
+    #stopBtn { background: #b91c1c; color: #ffffff; }
+    #stopBtn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #e2e8f0;
+    }
+    .badge.ok { background: #dcfce7; color: #166534; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .badge.err { background: #fee2e2; color: #991b1b; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; border-bottom: 1px solid #e2e8f0; padding: 8px; }
+    th { background: #f1f5f9; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Agente de Voz — Recepcionista del Spa (Carril A / F3)</h1>
+  <p class="subtitle">
+    Pipecat + SmallWebRTC · Deepgram STT · Claude LLM · Cartesia TTS · <code>FakeCrmClient</code> (sin Odoo)
+  </p>
+
+  <div class="card">
+    <div class="row">
+      <button id="startBtn">Iniciar llamada</button>
+      <button id="stopBtn" disabled>Colgar</button>
+      <span id="callStatus" class="badge">Desconectado</span>
+      <span id="healthBadge" class="badge">Verificando configuración...</span>
+    </div>
+    <p id="statusDetail" style="margin-bottom:0; color:#475569;"></p>
+    <audio id="remoteAudio" autoplay playsinline></audio>
+  </div>
+
+  <div class="card">
+    <h2>Turnos y métricas de latencia por turno</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Hablante</th>
+          <th>Transcripción</th>
+          <th>STT (ms)</th>
+          <th>Fin de turno (ms)</th>
+          <th>LLM TTFT (ms)</th>
+          <th>TTS TTFA (ms)</th>
+          <th>Boca-a-oído (ms)</th>
+        </tr>
+      </thead>
+      <tbody id="turnsBody">
+        <tr><td colspan="8">Sin turnos todavía.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Herramientas invocadas (<code>FakeCrmClient</code>) e intenciones de transferencia</h2>
+    <pre id="toolsBox">Sin invocaciones todavía.</pre>
+  </div>
+
+  <script>
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const callStatus = document.getElementById("callStatus");
+    const healthBadge = document.getElementById("healthBadge");
+    const statusDetail = document.getElementById("statusDetail");
+    const remoteAudio = document.getElementById("remoteAudio");
+    const turnsBody = document.getElementById("turnsBody");
+    const toolsBox = document.getElementById("toolsBox");
+
+    let pc = null;
+    let localStream = null;
+
+    async function refreshHealth() {
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        if (data.missing_keys && data.missing_keys.length > 0) {
+          healthBadge.textContent = "Faltan claves en .env";
+          healthBadge.className = "badge warn";
+          statusDetail.textContent =
+            "Agrega en tu archivo .env local: " + data.missing_keys.join(", ") +
+            " (tope por llamada: " + data.max_call_duration_seconds + " s).";
+        } else {
+          healthBadge.textContent = "Claves listas";
+          healthBadge.className = "badge ok";
+          statusDetail.textContent =
+            "Listo para iniciar llamada en el navegador (tope: " +
+            data.max_call_duration_seconds + " s).";
+        }
+      } catch (err) {
+        healthBadge.textContent = "Error /health";
+        healthBadge.className = "badge err";
+      }
+    }
+
+    async function startCall() {
+      startBtn.disabled = true;
+      callStatus.textContent = "Conectando...";
+      callStatus.className = "badge warn";
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        pc = new RTCPeerConnection();
+        localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
+
+        pc.ontrack = (event) => {
+          if (event.streams && event.streams[0]) {
+            remoteAudio.srcObject = event.streams[0];
+          }
+        };
+
+        pc.onconnectionstatechange = () => {
+          if (!pc) return;
+          if (pc.connectionState === "connected") {
+            callStatus.textContent = "En llamada";
+            callStatus.className = "badge ok";
+            stopBtn.disabled = false;
+          } else if (["disconnected", "failed", "closed"].includes(pc.connectionState)) {
+            stopCall();
+          }
+        };
+
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+
+        await new Promise((resolve) => {
+          if (pc.iceGatheringState === "complete") {
+            resolve();
+            return;
+          }
+          const onChange = () => {
+            if (pc && pc.iceGatheringState === "complete") {
+              pc.removeEventListener("icegatheringstatechange", onChange);
+              resolve();
+            }
+          };
+          pc.addEventListener("icegatheringstatechange", onChange);
+          setTimeout(resolve, 1500);
+        });
+
+        const res = await fetch("/api/offer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sdp: pc.localDescription.sdp,
+            type: pc.localDescription.type,
+          }),
+        });
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({ detail: res.statusText }));
+          throw new Error(errData.detail || ("HTTP " + res.status));
+        }
+
+        const answer = await res.json();
+        await pc.setRemoteDescription(new RTCSessionDescription(answer));
+        stopBtn.disabled = false;
+      } catch (err) {
+        statusDetail.textContent = "No se pudo iniciar la llamada: " + err.message;
+        callStatus.textContent = "Error";
+        callStatus.className = "badge err";
+        stopCall();
+      }
+    }
+
+    function stopCall() {
+      if (pc) {
+        pc.close();
+        pc = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+        localStream = null;
+      }
+      remoteAudio.srcObject = null;
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      if (callStatus.textContent !== "Error") {
+        callStatus.textContent = "Desconectado";
+        callStatus.className = "badge";
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    async function refreshCalls() {
+      try {
+        const res = await fetch("/api/calls");
+        if (!res.ok) return;
+        const calls = await res.json();
+        if (!calls.length) return;
+        const latest = calls[calls.length - 1];
+
+        if (latest.turns && latest.turns.length) {
+          turnsBody.innerHTML = latest.turns.map((t) => `
+            <tr>
+              <td>${escapeHtml(t.sequence_number)}</td>
+              <td>${escapeHtml(t.speaker)}</td>
+              <td>${escapeHtml(t.transcript)}</td>
+              <td>${escapeHtml(t.stt_ms ?? "-")}</td>
+              <td>${escapeHtml(t.turn_detection_ms ?? "-")}</td>
+              <td>${escapeHtml(t.llm_ttft_ms ?? "-")}</td>
+              <td>${escapeHtml(t.tts_ttfa_ms ?? "-")}</td>
+              <td>${escapeHtml(t.mouth_to_ear_ms ?? "-")}</td>
+            </tr>
+          `).join("");
+        }
+
+        toolsBox.textContent = JSON.stringify(
+          {
+            call_id: latest.call.id,
+            status: latest.call.status,
+            duration_limit_reached: latest.duration_limit_reached,
+            tool_calls: latest.tool_calls,
+            transfer_intents: latest.transfer_intents,
+          },
+          null,
+          2
+        );
+      } catch (_err) {
+        // Ignorar errores transitorios de polling
+      }
+    }
+
+    startBtn.addEventListener("click", startCall);
+    stopBtn.addEventListener("click", stopCall);
+    refreshHealth();
+    setInterval(refreshCalls, 2000);
+  </script>
+</body>
+</html>
