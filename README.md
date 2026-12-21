@@ -4,8 +4,7 @@
 
 A Spanish-speaking (Mexico) phone agent for a fictional bank. It verifies the caller, finds the disputed card charge, opens the dispute, reads back a case number and hands off to a human when it should. Bank, customer and charges are fictional.
 
-- **Video of a full call:** _[link pending]_
-- **Measured latency** (end of caller speech to first agent audio, real browser calls): P50 _[X]_ ms, P95 _[Y]_ ms over _[N]_ turns. The demo page shows this live (`/api/latency`), along with the per-stage split: STT, end-of-turn detection, LLM first token and TTS first audio.
+The demo page shows live latency at `/api/latency`, along with the per-stage split: STT, end-of-turn detection, LLM first token and TTS first audio.
 
 ```mermaid
 flowchart LR
