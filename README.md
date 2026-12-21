@@ -1,5 +1,7 @@
 # Voice AI agent for card disputes (demo)
 
+[![CI](https://github.com/gaelh2/voice-agent-bank-disputes/actions/workflows/ci.yml/badge.svg)](https://github.com/gaelh2/voice-agent-bank-disputes/actions/workflows/ci.yml)
+
 A Spanish-speaking (Mexico) phone agent for a fictional bank. It verifies the caller, finds the disputed card charge, opens the dispute, reads back a case number and hands off to a human when it should. Bank, customer and charges are fictional.
 
 - **Video of a full call:** _[link pending]_
