@@ -43,6 +43,10 @@ See `src/voice_ai_agent/bank/tools.py`.
 - `python scripts/evaluar_banco.py 5` replays seven conversation scenarios against the real model and checks how each one ends (uses Anthropic credits).
 - CI runs ruff, mypy and pytest with Postgres on every pull request.
 
+## Interruptions
+
+The bank pipeline uses Silero VAD with `stop_secs` 0.5 in `src/voice_ai_agent/bank/pipeline.py`, and Pipecat's barge-in on the user aggregator.
+
 ## Run it
 
 Linux, macOS or Ubuntu on WSL, with Python 3.11+. You need API keys for Deepgram, Anthropic and Cartesia.
