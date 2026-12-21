@@ -1,4 +1,13 @@
 services:
+  bank:
+    build: .
+    container_name: voice-ai-agent-bank
+    env_file: .env
+    environment:
+      VOICE_AGENT_HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:7861:7861"
+
   postgres:
     image: postgres:16-alpine
     container_name: voice-ai-agent-postgres

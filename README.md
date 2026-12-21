@@ -48,6 +48,12 @@ bash scripts/demo_banco.sh             # http://127.0.0.1:7861
 bash scripts/demo_banco_respaldo.sh    # same demo with Deepgram Aura-2 voice, http://127.0.0.1:7871
 ```
 
+Or run the bank demo in Docker after filling `.env`:
+
+```bash
+docker compose up bank    # http://127.0.0.1:7861
+```
+
 Open the page in Chrome or Edge, allow the microphone and start the call. The page lists the fictional customer's details and charges, and what each charge demonstrates.
 
 On Windows 11 with Smart App Control on, native audio modules are blocked, so run it inside WSL and open the page from the Windows browser.
