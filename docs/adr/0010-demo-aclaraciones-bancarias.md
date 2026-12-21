@@ -1,6 +1,6 @@
 # ADR 0010: Demo de aclaraciones bancarias junto a la del spa
 
-- **Estado:** Propuesta (rama `feat/demo-disputas-bancarias`)
+- **Estado:** Aceptada
 - **Fecha:** 2026-12-15
 
 ## Contexto

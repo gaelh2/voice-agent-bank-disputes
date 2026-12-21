@@ -31,6 +31,12 @@ See `src/voice_ai_agent/bank/tools.py`.
 - Handoff to a human with a structured summary for amounts from MXN 20,000, lost or stolen cards, charges past the 90-day window, failed identity, an explicit request, or anything the agent can't solve.
 - Calls stay in memory only, and identity data is masked in the tool log.
 
+## What broke in real calls and what I changed
+
+- Deepgram transcribed the birth year 1980 instead of 1990 three times in one call and nobody could tell. A mismatch now reads back all three fields and asks what to correct, without saying which one failed.
+- The model miscorrected 15 of 40 correct case numbers in text tests. The digit comparison now happens in code (`check_folio`), not in the model.
+- Deepgram Aura-2 starts every reply with 0.4 to 1.2 s of silence. A trimmer removes it before playback and before measurement.
+
 ## Testing
 
 - `pytest` runs offline with no API keys: tool rules, prompt, latency math, silence trimming and the web app. Tests that need Postgres are skipped unless `DATABASE_URL` is set.
