@@ -209,7 +209,7 @@ function renderCase(panel) {
       ? `Sin verificar (${identity.failed_attempts} de ${identity.max_attempts} intentos)`
       : "Sin verificar");
   field("charge", charge ? charge.merchant : "",
-    charge && `${money(charge.amount_mxn)}, ${day(charge.date + "T12:00:00-06:00")}`,
+    charge && `${money(charge.amount)}, ${day(charge.date + "T12:00:00-06:00")}`,
     "Por identificar");
   field("reason", opened && opened.reason, opened && opened.description, "Por registrar");
   field("folio", opened && opened.folio,
@@ -270,7 +270,7 @@ async function loadDemo() {
     `${c.full_name}, tarjeta con terminación ${c.card_last4}, nació el ${birth}.`;
   $("charges").replaceChildren(...demo.charges.map((x) => {
     const tr = el("tr");
-    tr.append(el("td", x.merchant), el("td", money(x.amount_mxn_cents / 100), "n"),
+    tr.append(el("td", x.merchant), el("td", money(x.amount_cents / 100), "n"),
       el("td", day(x.charged_at)), el("td", SHOWS[x.charge_id]));
     return tr;
   }));

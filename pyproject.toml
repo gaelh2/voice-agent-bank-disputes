@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "voice-agent-bank-disputes"
 version = "0.1.0"
-description = "Spanish-speaking voice AI agent for card disputes (demo): Pipecat, Deepgram, Claude, Cartesia"
+description = "Bilingual voice AI agent for card disputes (demo): Pipecat, Deepgram, Claude, Cartesia"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

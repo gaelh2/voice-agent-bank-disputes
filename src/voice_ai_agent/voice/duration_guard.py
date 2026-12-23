@@ -31,6 +31,8 @@ class CallDurationGuard:
         queue_frame: Callable[[Frame], Awaitable[None]],
         on_warning: Callable[[], None] | None = None,
         on_timeout: Callable[[], None] | None = None,
+        warning_message_builder: Callable[[int], str] = build_duration_warning_message,
+        limit_message_builder: Callable[[], str] = build_duration_limit_message,
     ) -> None:
         if max_duration_seconds <= 0:
             raise ValueError("max_duration_seconds debe ser mayor a 0")
@@ -40,6 +42,8 @@ class CallDurationGuard:
         self._queue_frame = queue_frame
         self._on_warning = on_warning
         self._on_timeout = on_timeout
+        self._warning_message_builder = warning_message_builder
+        self._limit_message_builder = limit_message_builder
         self._task: asyncio.Task[None] | None = None
         self.warned = False
         self.timed_out = False
@@ -69,7 +73,7 @@ class CallDurationGuard:
             if self._on_warning is not None:
                 self._on_warning()
             await self._queue_frame(
-                TTSSpeakFrame(text=build_duration_warning_message(round(self.warning_lead_seconds)))
+                TTSSpeakFrame(text=self._warning_message_builder(round(self.warning_lead_seconds)))
             )
             await asyncio.sleep(goodbye_at - warning_at)
         elif goodbye_at > 0:
@@ -78,7 +82,7 @@ class CallDurationGuard:
         self.timed_out = True
         if self._on_timeout is not None:
             self._on_timeout()
-        await self._queue_frame(TTSSpeakFrame(text=build_duration_limit_message()))
+        await self._queue_frame(TTSSpeakFrame(text=self._limit_message_builder()))
         if goodbye_delay > 0:
             await asyncio.sleep(goodbye_delay)
         await self._queue_frame(EndFrame())
