@@ -5,6 +5,7 @@ services:
     env_file: .env
     environment:
       VOICE_AGENT_HOST: 0.0.0.0
+      BANK_LOCALE: es-MX
     ports:
       - "127.0.0.1:7861:7861"
 
