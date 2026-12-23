@@ -25,6 +25,7 @@ from voice_ai_agent.bank.data import (
     DisputeCase,
     DisputeReason,
     merchant_matches,
+    normalize_text,
     reason_labels,
     spoken_digit_interpretations,
     spoken_digit_runs,
@@ -33,6 +34,10 @@ from voice_ai_agent.domain import ToolCall, ToolCallStatus
 
 _MAX_LISTED_CHARGES = 5
 _MASK = "***"
+
+
+def _mentions_case_prefix(text: str, prefix: str) -> bool:
+    return prefix.lower() in normalize_text(text).replace(" ", "")
 
 
 def _possible_digit_readings(text: str, *, max_length: int) -> list[str]:
@@ -420,10 +425,12 @@ class BankToolset:
         plain_last = spoken_digit_runs(last_text) if last_text else []
         if not last and not plain_last and len(self.caller_texts) > 1:
             previous_text = self.caller_texts[-2]
-            previous_readings = [
-                *(_possible_digit_readings(previous_text, max_length=max_length + 1)),
-                *(_cumulative_digit_readings(previous_text, max_length=max_length + 1)),
-            ]
+            previous_readings = []
+            if _mentions_case_prefix(previous_text, self._bank.case_prefix):
+                previous_readings = [
+                    *(_possible_digit_readings(previous_text, max_length=max_length + 1)),
+                    *(_cumulative_digit_readings(previous_text, max_length=max_length + 1)),
+                ]
             folio_like_readings = list(
                 dict.fromkeys(r for r in previous_readings if abs(len(r) - max_length) <= 1)
             )
