@@ -129,7 +129,15 @@ def create_bank_app(settings: VoiceAgentSettings, *, bank_locale: str | None = N
         try:
             _require_bank_provider_keys(voice_settings)
         except MissingProviderKeysError as exc:
-            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
+            if locale == "en-US":
+                joined = ", ".join(exc.missing_keys)
+                detail = (
+                    "Missing environment variables required to start a real call: "
+                    f"{joined}. Configure them in your local .env file (see .env.example)."
+                )
+            else:
+                detail = str(exc)
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail) from exc
 
         async def _on_connection(connection: SmallWebRTCConnection) -> None:
             # Banco nuevo en cada llamada: la demo siempre empieza sin casos abiertos.

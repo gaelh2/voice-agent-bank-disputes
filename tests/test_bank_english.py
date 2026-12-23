@@ -198,3 +198,6 @@ def test_english_app_serves_english_page_and_demo_data() -> None:
         assert demo["timezone"] == "America/Chicago"
         assert demo["customer"]["full_name"] == "Emily Carter"
         assert demo["charges"][0]["amount_cents"] == 34800
+        offer = client.post("/api/offer", json={"sdp": "x", "type": "offer"})
+        assert offer.status_code == 503
+        assert offer.json()["detail"].startswith("Missing environment variables")
