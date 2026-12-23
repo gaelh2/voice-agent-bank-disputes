@@ -421,14 +421,16 @@ class BankToolset:
         if not last and not plain_last and len(self.caller_texts) > 1:
             previous_text = self.caller_texts[-2]
             previous_readings = [
-                *(_possible_digit_readings(previous_text, max_length=max_length)),
-                *(_cumulative_digit_readings(previous_text, max_length=max_length)),
+                *(_possible_digit_readings(previous_text, max_length=max_length + 1)),
+                *(_cumulative_digit_readings(previous_text, max_length=max_length + 1)),
             ]
-            complete_readings = list(
-                dict.fromkeys(r for r in previous_readings if len(r) == max_length)
+            folio_like_readings = list(
+                dict.fromkeys(
+                    r for r in previous_readings if abs(len(r) - max_length) <= 1
+                )
             )
-            if complete_readings:
-                last = complete_readings
+            if folio_like_readings:
+                last = folio_like_readings
                 current_readings = []
                 previous_endings = []
                 plain_last = spoken_digit_runs(previous_text)
