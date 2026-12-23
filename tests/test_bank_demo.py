@@ -220,6 +220,11 @@ def test_repeated_folio_is_compared_by_code() -> None:
         assert check(changed)["status"] == "correct"
     toolset.caller_texts = [f"Es ACL {digits[:3]}", f"{digits[3:]}, ¿verdad?"]
     assert check(changed)["status"] == "correct"
+    toolset.caller_texts = [
+        f"Es ACL {digits[:2]}",
+        f"{digits[2:]}, y son 30 días, ¿verdad?",
+    ]
+    assert check(changed)["status"] == "correct"
     toolset.caller_texts = [f"Es ACL {' '.join(changed)}, ¿verdad?"]
     assert check(digits)["status"] == "different"
     toolset.caller_texts = [

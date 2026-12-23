@@ -47,6 +47,28 @@ def _possible_digit_readings(text: str, *, max_length: int) -> list[str]:
     return list(dict.fromkeys(readings))
 
 
+def _cumulative_digit_readings(text: str, *, max_length: int) -> list[str]:
+    groups = spoken_digit_interpretations(text, max_length=max_length)
+    cumulative = [""]
+    readings = []
+    for group in groups:
+        expanded = [prefix + variant for prefix in cumulative for variant in group]
+        cumulative = list(dict.fromkeys(v for v in expanded if len(v) <= max_length))
+        readings.extend(cumulative)
+    return list(dict.fromkeys(readings))
+
+
+def _ending_digit_readings(text: str, *, max_length: int) -> list[str]:
+    groups = spoken_digit_interpretations(text, max_length=max_length)
+    cumulative = [""]
+    readings = []
+    for group in reversed(groups):
+        expanded = [variant + suffix for variant in group for suffix in cumulative]
+        cumulative = list(dict.fromkeys(v for v in expanded if len(v) <= max_length))
+        readings.extend(cumulative)
+    return list(dict.fromkeys(readings))
+
+
 class HandoffReason(StrEnum):
     IDENTITY_FAILED = "identity_failed"
     HUMAN_REQUEST = "human_request"
@@ -385,26 +407,32 @@ class BankToolset:
             )
         expected = self.case.folio.removeprefix(f"{self._bank.case_prefix}-")
         max_length = len(expected)
-        last = (
-            _possible_digit_readings(self.caller_texts[-1], max_length=max_length)
-            if self.caller_texts
+        last_text = self.caller_texts[-1] if self.caller_texts else ""
+        last = _possible_digit_readings(last_text, max_length=max_length) if last_text else []
+        current_readings = (
+            _cumulative_digit_readings(last_text, max_length=max_length) if last_text else []
+        )
+        previous_endings = (
+            _ending_digit_readings(self.caller_texts[-2], max_length=max_length)
+            if len(self.caller_texts) > 1
             else []
         )
-        # Una pausa puede partir el folio en dos mensajes.
-        recent = _possible_digit_readings(
-            " ".join(self.caller_texts[-2:]), max_length=max_length
-        )
-        plain_last = spoken_digit_runs(self.caller_texts[-1]) if self.caller_texts else []
-        used_fallback = not last and not plain_last
-        if used_fallback:
+        plain_last = spoken_digit_runs(last_text) if last_text else []
+        if not last and not plain_last:
             heard_digits = str(args.get("heard_digits", ""))
             last = _possible_digit_readings(heard_digits, max_length=max_length)
             plain_last = spoken_digit_runs(heard_digits)
-        last_is_complete = not used_fallback and (
-            any(len(reading) == max_length for reading in last)
-            or len("".join(plain_last)) >= max_length
-        )
-        if expected in last or (not last_is_complete and expected in recent):
+
+        def split_across_messages() -> bool:
+            for reading in current_readings:
+                if not reading or len(reading) >= max_length or not expected.endswith(reading):
+                    continue
+                prefix = expected[: -len(reading)]
+                if any(ending.endswith(prefix) for ending in previous_endings):
+                    return True
+            return False
+
+        if expected in last or expected in current_readings or split_across_messages():
             heard = expected
         else:
             heard = max([*last, "".join(plain_last)], key=len, default="")
