@@ -146,8 +146,6 @@ _DIGIT_WORDS.update(
         )
     }
 )
-_DIGIT_WORDS["oh"] = "0"
-_DIGIT_WORDS["o"] = "0"
 
 
 def spoken_digit_runs(text: str) -> list[str]:

@@ -130,7 +130,9 @@ def test_english_spoken_digits_and_folio_check() -> None:
     words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
     toolset.caller_texts = [f"It's DSP {' '.join(words[int(d)] for d in digits)}, right?"]
     assert toolset.dispatch("check_folio", {"heard_digits": "999999"})["status"] == "correct"
-    assert spoken_digit_runs("oh one two") == ["012"]
+    assert spoken_digit_runs("zero one two") == ["012"]
+    assert spoken_digit_runs("oh, 4821, right?") == ["4821"]
+    assert spoken_digit_runs("was it 4821 or not?") == ["4821"]
 
 
 def test_english_voice_profile_and_aura_default(monkeypatch: pytest.MonkeyPatch) -> None:
