@@ -1,0 +1,30 @@
+{
+  "_notice": "Fictional bank, customer, card, merchants and charges. Dates are calculated backward from today.",
+  "language": "en-US",
+  "currency": "USD",
+  "case_prefix": "DSP",
+  "bank_name": "Demo Bank",
+  "timezone": "America/Chicago",
+  "rules": {
+    "max_identity_attempts": 3,
+    "claim_window_days": 60,
+    "response_days_domestic": 30,
+    "response_days_foreign": 90,
+    "human_review_threshold_cents": 200000
+  },
+  "customer": {
+    "customer_id": "cus-001",
+    "full_name": "Emily Carter",
+    "birth_date": "1990-03-14",
+    "card_last4": "4821"
+  },
+  "charges": [
+    {"charge_id": "cgo-101", "merchant": "Northline Electronics online", "amount_cents": 34800, "days_ago": 3, "time": "02:17"},
+    {"charge_id": "cgo-102", "merchant": "Beehive Market", "amount_cents": 7423, "days_ago": 5, "time": "18:02"},
+    {"charge_id": "cgo-103", "merchant": "Beehive Market", "amount_cents": 7423, "days_ago": 5, "time": "18:03"},
+    {"charge_id": "cgo-104", "merchant": "Horizon Travel", "amount_cents": 249000, "days_ago": 8, "time": "11:40"},
+    {"charge_id": "cgo-105", "merchant": "Arcadia Coffee", "amount_cents": 960, "days_ago": 0, "time": "00:05", "status": "pending"},
+    {"charge_id": "cgo-106", "merchant": "Blue Screen Streaming", "amount_cents": 2890, "days_ago": 12, "time": "09:00", "foreign": true},
+    {"charge_id": "cgo-107", "merchant": "Vital Force Gym", "amount_cents": 6500, "days_ago": 75, "time": "08:00"}
+  ]
+}

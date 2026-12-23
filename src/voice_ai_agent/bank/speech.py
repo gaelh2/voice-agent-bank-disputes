@@ -16,36 +16,85 @@ from pipecat.services.tts_service import TTSService
 from voice_ai_agent.voice.config import VoiceAgentSettings
 from voice_ai_agent.voice.pipeline import create_cartesia_tts
 
-_DEFAULT_AURA_VOICE = "aura-2-estrella-es"
+_VOICE_DEFAULTS = {
+    "es-MX": {
+        "deepgram_language": "es-419",
+        "cartesia_language": "es",
+        "aura_voice": "aura-2-estrella-es",
+        "voice_env": "CARTESIA_VOICE_ID_ES",
+        "aura_env": "AURA_VOICE_ES",
+    },
+    "en-US": {
+        "deepgram_language": "en-US",
+        "cartesia_language": "en",
+        "aura_voice": "aura-2-thalia-en",
+        "voice_env": "CARTESIA_VOICE_ID_EN",
+        "aura_env": "AURA_VOICE_EN",
+    },
+}
 _SILENCE_LEVEL = 300  # de 32,767
 
 
-def create_aura_tts(settings: VoiceAgentSettings) -> TTSService:
-    """Voz de español de México de Deepgram, con la misma clave que la transcripción."""
+def localized_voice_settings(settings: VoiceAgentSettings, language: str) -> VoiceAgentSettings:
+    """Aplica idioma STT/TTS y voz específica de la demo sin afectar el resto del pipeline."""
+    defaults = _VOICE_DEFAULTS["en-US" if language.startswith("en") else "es-MX"]
+    specific_voice = os.environ.get(str(defaults["voice_env"]), "").strip()
+    family = "en" if language.startswith("en") else "es"
+    specific_deepgram = os.environ.get(f"DEEPGRAM_LANGUAGE_{family.upper()}", "").strip()
+    specific_cartesia = os.environ.get(f"CARTESIA_LANGUAGE_{family.upper()}", "").strip()
+    update: dict[str, str] = {
+        "deepgram_language": (
+            specific_deepgram
+            or (
+                settings.deepgram_language
+                if settings.deepgram_language.lower().startswith(family)
+                else str(defaults["deepgram_language"])
+            )
+        ),
+        "cartesia_language": (
+            specific_cartesia
+            or (
+                settings.cartesia_language
+                if settings.cartesia_language.lower().startswith(family)
+                else str(defaults["cartesia_language"])
+            )
+        ),
+    }
+    if specific_voice:
+        update["cartesia_voice_id"] = specific_voice
+    return settings.model_copy(update=update)
+
+
+def create_aura_tts(settings: VoiceAgentSettings, *, language: str = "es-MX") -> TTSService:
+    """Voz Aura acorde al idioma de la demo, con la misma clave que la transcripción."""
+    defaults = _VOICE_DEFAULTS["en-US" if language.startswith("en") else "es-MX"]
+    voice = (
+        os.environ.get(str(defaults["aura_env"]))
+        or os.environ.get("AURA_VOICE")
+        or str(defaults["aura_voice"])
+    )
     return DeepgramTTSService(
         api_key=settings.deepgram_api_key,
-        settings=DeepgramTTSService.Settings(
-            voice=os.environ.get("AURA_VOICE", _DEFAULT_AURA_VOICE)
-        ),
+        settings=DeepgramTTSService.Settings(voice=voice),
         # Las métricas reconocen la etapa por el nombre; con "Deepgram" la tomarían por STT.
         name="AuraTTS",
     )
 
 
-def create_tts(settings: VoiceAgentSettings) -> TTSService:
+def create_tts(settings: VoiceAgentSettings, *, language: str = "es-MX") -> TTSService:
     provider = os.environ.get("BANK_TTS", "cartesia").strip().lower()
     if provider == "cartesia":
         return create_cartesia_tts(settings)
     if provider == "deepgram":
-        return create_aura_tts(settings)
+        return create_aura_tts(settings, language=language)
     raise ValueError("BANK_TTS debe ser 'cartesia' o 'deepgram'.")
 
 
 class LeadingSilenceTrimmer(FrameProcessor):
     """Quita el silencio con el que empieza cada respuesta de voz.
 
-    Aura-2 en español llega con 0.4 a 1.2 s de silencio inicial. La persona lo percibe como
-    espera y las métricas lo contarían como si el agente ya estuviera hablando.
+    Aura-2 llega con 0.4 a 1.2 s de silencio inicial. La persona lo percibe como espera y las
+    métricas lo contarían como si el agente ya estuviera hablando.
     """
 
     def __init__(self) -> None:

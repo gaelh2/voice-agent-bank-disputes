@@ -1,5 +1,8 @@
 {
   "_aviso": "Banco, cliente, tarjeta, comercios y cargos inventados. Las fechas se calculan hacia atrás desde hoy.",
+  "language": "es-MX",
+  "currency": "MXN",
+  "case_prefix": "ACL",
   "bank_name": "Banco Demo",
   "timezone": "America/Mexico_City",
   "rules": {
@@ -7,7 +10,7 @@
     "claim_window_days": 90,
     "response_days_domestic": 45,
     "response_days_foreign": 180,
-    "human_review_from_mxn_cents": 2000000
+    "human_review_threshold_cents": 2000000
   },
   "customer": {
     "customer_id": "cli-001",
@@ -16,12 +19,12 @@
     "card_last4": "4821"
   },
   "charges": [
-    {"charge_id": "cgo-101", "merchant": "Electro Norte en línea", "amount_mxn_cents": 348000, "days_ago": 3, "time": "02:17"},
-    {"charge_id": "cgo-102", "merchant": "Súper La Colmena", "amount_mxn_cents": 74230, "days_ago": 5, "time": "18:02"},
-    {"charge_id": "cgo-103", "merchant": "Súper La Colmena", "amount_mxn_cents": 74230, "days_ago": 5, "time": "18:03"},
-    {"charge_id": "cgo-104", "merchant": "Viajes Horizonte", "amount_mxn_cents": 2490000, "days_ago": 8, "time": "11:40"},
-    {"charge_id": "cgo-105", "merchant": "Café Arcadia", "amount_mxn_cents": 9600, "days_ago": 0, "time": "00:05", "status": "pending"},
-    {"charge_id": "cgo-106", "merchant": "Pantalla Azul Streaming", "amount_mxn_cents": 28900, "days_ago": 12, "time": "09:00", "foreign": true},
-    {"charge_id": "cgo-107", "merchant": "Gimnasio Fuerza Viva", "amount_mxn_cents": 65000, "days_ago": 120, "time": "08:00"}
+    {"charge_id": "cgo-101", "merchant": "Electro Norte en línea", "amount_cents": 348000, "days_ago": 3, "time": "02:17"},
+    {"charge_id": "cgo-102", "merchant": "Súper La Colmena", "amount_cents": 74230, "days_ago": 5, "time": "18:02"},
+    {"charge_id": "cgo-103", "merchant": "Súper La Colmena", "amount_cents": 74230, "days_ago": 5, "time": "18:03"},
+    {"charge_id": "cgo-104", "merchant": "Viajes Horizonte", "amount_cents": 2490000, "days_ago": 8, "time": "11:40"},
+    {"charge_id": "cgo-105", "merchant": "Café Arcadia", "amount_cents": 9600, "days_ago": 0, "time": "00:05", "status": "pending"},
+    {"charge_id": "cgo-106", "merchant": "Pantalla Azul Streaming", "amount_cents": 28900, "days_ago": 12, "time": "09:00", "foreign": true},
+    {"charge_id": "cgo-107", "merchant": "Gimnasio Fuerza Viva", "amount_cents": 65000, "days_ago": 120, "time": "08:00"}
   ]
 }

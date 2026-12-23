@@ -5,8 +5,20 @@ services:
     env_file: .env
     environment:
       VOICE_AGENT_HOST: 0.0.0.0
+      BANK_LOCALE: es-MX
     ports:
       - "127.0.0.1:7861:7861"
+
+  bank-en:
+    build: .
+    container_name: voice-ai-agent-bank-en
+    env_file: .env
+    environment:
+      VOICE_AGENT_HOST: 0.0.0.0
+      BANK_LOCALE: en-US
+      BANK_AGENT_PORT: 7862
+    ports:
+      - "127.0.0.1:7862:7862"
 
   postgres:
     image: postgres:16-alpine

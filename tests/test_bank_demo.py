@@ -220,8 +220,35 @@ def test_repeated_folio_is_compared_by_code() -> None:
         assert check(changed)["status"] == "correct"
     toolset.caller_texts = [f"Es ACL {digits[:3]}", f"{digits[3:]}, ¿verdad?"]
     assert check(changed)["status"] == "correct"
+    toolset.caller_texts = [
+        f"Es ACL {digits[:2]}",
+        f"{digits[2:]}, y son 30 días, ¿verdad?",
+    ]
+    assert check(changed)["status"] == "correct"
     toolset.caller_texts = [f"Es ACL {' '.join(changed)}, ¿verdad?"]
     assert check(digits)["status"] == "different"
+    toolset.caller_texts = [
+        f"Es ACL {' '.join(digits)}.",
+        f"Perdón, era {' '.join(changed)}, ¿verdad?",
+    ]
+    assert check(digits)["status"] == "different"
+    toolset.caller_texts = [f"Es ACL {' '.join(digits + '8')}, ¿verdad?"]
+    assert check(digits)["status"] == "different"
+    toolset.caller_texts = [
+        f"Es ACL {' '.join(digits)}.",
+        f"Perdón, era {' '.join(digits + '8')}, ¿verdad?",
+    ]
+    assert check(digits)["status"] == "different"
+    toolset.caller_texts = [f"Es ACL 9{digits[:2]}", f"{digits[2:]}, ¿verdad?"]
+    assert check(changed)["status"] == "different"
+    toolset.caller_texts = [f"Es ACL {' '.join(digits)}.", "¿Lo anoté bien?"]
+    assert check(changed)["status"] == "correct"
+    for amount in ("348", "742.30"):
+        toolset.caller_texts = [f"Sí, eran {amount} pesos.", "¿Lo anoté bien?"]
+        assert toolset.dispatch("check_folio", {"heard_digits": ""})["error_code"] == "no_digits"
+    for wrong in (digits[:-1], digits + "8"):
+        toolset.caller_texts = [f"Es ACL {wrong}.", "¿Lo anoté bien?"]
+        assert toolset.dispatch("check_folio", {"heard_digits": ""})["status"] == "different"
 
 
 def test_last_caller_texts_come_from_the_conversation() -> None:

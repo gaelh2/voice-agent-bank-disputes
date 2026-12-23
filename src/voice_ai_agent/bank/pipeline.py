@@ -22,8 +22,13 @@ from pipecat.transports.smallwebrtc.connection import SmallWebRTCConnection
 from pipecat.transports.smallwebrtc.transport import SmallWebRTCTransport
 
 from voice_ai_agent.bank.data import DemoBank
-from voice_ai_agent.bank.prompt import build_bank_greeting, build_bank_system_prompt
-from voice_ai_agent.bank.speech import LeadingSilenceTrimmer, create_tts
+from voice_ai_agent.bank.prompt import (
+    build_bank_duration_limit_message,
+    build_bank_duration_warning_message,
+    build_bank_greeting,
+    build_bank_system_prompt,
+)
+from voice_ai_agent.bank.speech import LeadingSilenceTrimmer, create_tts, localized_voice_settings
 from voice_ai_agent.bank.tools import BankToolset
 from voice_ai_agent.voice.config import VoiceAgentSettings
 from voice_ai_agent.voice.duration_guard import CallDurationGuard
@@ -54,6 +59,7 @@ async def run_bank_call(
     call_id: UUID,
 ) -> None:
     """Atiende una llamada completa desde el navegador."""
+    settings = localized_voice_settings(settings, bank.language)
     transport = SmallWebRTCTransport(
         webrtc_connection=webrtc_connection,
         params=TransportParams(audio_in_enabled=True, audio_out_enabled=True),
@@ -85,7 +91,7 @@ async def run_bank_call(
                 UserMetricsProcessor(recorder),
                 aggregators.user(),
                 llm,
-                create_tts(settings),
+                create_tts(settings, language=bank.language),
                 LeadingSilenceTrimmer(),
                 TurnMetricsProcessor(recorder, capture_user_frames=False),
                 transport.output(),
@@ -107,6 +113,8 @@ async def run_bank_call(
         max_duration_seconds=float(settings.max_call_duration_seconds),
         warning_lead_seconds=float(settings.duration_warning_lead_seconds),
         queue_frame=task.queue_frame,
+        warning_message_builder=lambda seconds: build_bank_duration_warning_message(bank, seconds),
+        limit_message_builder=lambda: build_bank_duration_limit_message(bank),
     )
     store.start_call(call_id=call_id)
 
