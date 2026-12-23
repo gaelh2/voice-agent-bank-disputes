@@ -152,9 +152,7 @@ def test_english_folio_accepts_oh_as_zero_or_filler(
     assert toolset.dispatch("check_folio", {"heard_digits": "999999"})["status"] == "correct"
     toolset.caller_texts = ["Oh, nine zero one two three four, right?"]
     assert toolset.dispatch("check_folio", {"heard_digits": "999999"})["status"] == "correct"
-    assert spoken_digit_interpretations("nine oh one eight", max_length=6) == [
-        ["9018", "918"]
-    ]
+    assert spoken_digit_interpretations("nine oh one eight", max_length=6) == [["9018", "918"]]
 
 
 def test_english_voice_profile_and_aura_default(monkeypatch: pytest.MonkeyPatch) -> None:

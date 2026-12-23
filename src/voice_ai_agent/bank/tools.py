@@ -425,9 +425,7 @@ class BankToolset:
                 *(_cumulative_digit_readings(previous_text, max_length=max_length + 1)),
             ]
             folio_like_readings = list(
-                dict.fromkeys(
-                    r for r in previous_readings if abs(len(r) - max_length) <= 1
-                )
+                dict.fromkeys(r for r in previous_readings if abs(len(r) - max_length) <= 1)
             )
             if folio_like_readings:
                 last = folio_like_readings
