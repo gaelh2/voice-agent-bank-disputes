@@ -418,6 +418,12 @@ class BankToolset:
             else []
         )
         plain_last = spoken_digit_runs(last_text) if last_text else []
+        if not last and not plain_last and len(self.caller_texts) > 1:
+            last_text = " ".join(self.caller_texts[-3:-1])
+            last = _possible_digit_readings(last_text, max_length=max_length)
+            current_readings = _cumulative_digit_readings(last_text, max_length=max_length)
+            previous_endings = []
+            plain_last = spoken_digit_runs(last_text)
         if not last and not plain_last:
             heard_digits = str(args.get("heard_digits", ""))
             last = _possible_digit_readings(heard_digits, max_length=max_length)
