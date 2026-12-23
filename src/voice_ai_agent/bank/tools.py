@@ -26,12 +26,25 @@ from voice_ai_agent.bank.data import (
     DisputeReason,
     merchant_matches,
     reason_labels,
+    spoken_digit_interpretations,
     spoken_digit_runs,
 )
 from voice_ai_agent.domain import ToolCall, ToolCallStatus
 
 _MAX_LISTED_CHARGES = 5
 _MASK = "***"
+
+
+def _possible_digit_readings(text: str, *, max_length: int) -> list[str]:
+    groups = spoken_digit_interpretations(text, max_length=max_length)
+    readings = [variant for group in groups for variant in group]
+    if len(groups) > 1:
+        combined = [""]
+        for group in groups:
+            expanded = [prefix + variant for prefix in combined for variant in group]
+            combined = list(dict.fromkeys(v for v in expanded if len(v) <= max_length))
+        readings.extend(combined)
+    return list(dict.fromkeys(readings))
 
 
 class HandoffReason(StrEnum):
@@ -371,14 +384,25 @@ class BankToolset:
                 ),
             )
         expected = self.case.folio.removeprefix(f"{self._bank.case_prefix}-")
-        last = spoken_digit_runs(self.caller_texts[-1]) if self.caller_texts else []
+        max_length = len(expected)
+        last = (
+            _possible_digit_readings(self.caller_texts[-1], max_length=max_length)
+            if self.caller_texts
+            else []
+        )
         # Una pausa puede partir el folio en dos mensajes.
-        recent = spoken_digit_runs(" ".join(self.caller_texts[-2:]))
+        recent = _possible_digit_readings(
+            " ".join(self.caller_texts[-2:]), max_length=max_length
+        )
+        plain_last = spoken_digit_runs(self.caller_texts[-1]) if self.caller_texts else []
         if not last:
-            last = spoken_digit_runs(str(args.get("heard_digits", "")))
-        heard = "".join(last)
-        if expected in (*last, heard, "".join(recent)):
+            heard_digits = str(args.get("heard_digits", ""))
+            last = _possible_digit_readings(heard_digits, max_length=max_length)
+            plain_last = spoken_digit_runs(heard_digits)
+        if expected in last or expected in recent:
             heard = expected
+        else:
+            heard = max([*last, "".join(plain_last)], key=len, default="")
         if not heard:
             return _error(
                 "no_digits",

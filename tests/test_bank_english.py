@@ -11,7 +11,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from voice_ai_agent.bank.app import create_bank_app
-from voice_ai_agent.bank.data import load_demo_bank, normalize_bank_locale, spoken_digit_runs
+from voice_ai_agent.bank.data import (
+    load_demo_bank,
+    normalize_bank_locale,
+    spoken_digit_interpretations,
+    spoken_digit_runs,
+)
 from voice_ai_agent.bank.prompt import (
     build_bank_duration_limit_message,
     build_bank_duration_warning_message,
@@ -133,6 +138,23 @@ def test_english_spoken_digits_and_folio_check() -> None:
     assert spoken_digit_runs("zero one two") == ["012"]
     assert spoken_digit_runs("oh, 4821, right?") == ["4821"]
     assert spoken_digit_runs("was it 4821 or not?") == ["4821"]
+
+
+def test_english_folio_accepts_oh_as_zero_or_filler(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("voice_ai_agent.bank.data.secrets.randbelow", lambda _: 801234)
+    toolset = verified()
+    toolset.dispatch("find_charges", {"merchant": "Northline"})
+    assert dispute(toolset, "cgo-101")["folio"] == "DSP-901234"
+
+    toolset.caller_texts = ["It's DSP nine oh one two three four, right?"]
+    assert toolset.dispatch("check_folio", {"heard_digits": "999999"})["status"] == "correct"
+    toolset.caller_texts = ["Oh, nine zero one two three four, right?"]
+    assert toolset.dispatch("check_folio", {"heard_digits": "999999"})["status"] == "correct"
+    assert spoken_digit_interpretations("nine oh one eight", max_length=6) == [
+        ["9018", "918"]
+    ]
 
 
 def test_english_voice_profile_and_aura_default(monkeypatch: pytest.MonkeyPatch) -> None:

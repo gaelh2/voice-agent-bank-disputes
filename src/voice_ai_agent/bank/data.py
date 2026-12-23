@@ -160,6 +160,38 @@ def spoken_digit_runs(text: str) -> list[str]:
     return [run for run in runs if run]
 
 
+def spoken_digit_interpretations(text: str, *, max_length: int) -> list[list[str]]:
+    """Grupos con variantes para «oh»/«o»: pueden ser cero o una muletilla."""
+    groups: list[list[str]] = []
+    current: list[tuple[str, bool]] = []
+
+    def close_group() -> None:
+        nonlocal current
+        if not any(not ambiguous for _, ambiguous in current):
+            current = []
+            return
+        variants = [""]
+        for digit, ambiguous in current:
+            if ambiguous:
+                expanded = [variant + digit for variant in variants] + variants
+            else:
+                expanded = [variant + digit for variant in variants]
+            variants = list(dict.fromkeys(v for v in expanded if len(v) <= max_length))
+        groups.append(variants)
+        current = []
+
+    for token in normalize_text(text).split():
+        digits = _DIGIT_WORDS.get(token, token)
+        if digits.isdecimal():
+            current.append((digits, False))
+        elif token in {"oh", "o"}:
+            current.append(("0", True))
+        else:
+            close_group()
+    close_group()
+    return groups
+
+
 def _similar(left: str, right: str, threshold: float) -> bool:
     return SequenceMatcher(None, left, right).ratio() >= threshold
 
