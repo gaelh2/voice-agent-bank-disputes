@@ -395,11 +395,15 @@ class BankToolset:
             " ".join(self.caller_texts[-2:]), max_length=max_length
         )
         plain_last = spoken_digit_runs(self.caller_texts[-1]) if self.caller_texts else []
-        if not last:
+        used_fallback = not last and not plain_last
+        if used_fallback:
             heard_digits = str(args.get("heard_digits", ""))
             last = _possible_digit_readings(heard_digits, max_length=max_length)
             plain_last = spoken_digit_runs(heard_digits)
-        last_is_complete = any(len(reading) == max_length for reading in last)
+        last_is_complete = not used_fallback and (
+            any(len(reading) == max_length for reading in last)
+            or len("".join(plain_last)) >= max_length
+        )
         if expected in last or (not last_is_complete and expected in recent):
             heard = expected
         else:

@@ -227,6 +227,13 @@ def test_repeated_folio_is_compared_by_code() -> None:
         f"Perdón, era {' '.join(changed)}, ¿verdad?",
     ]
     assert check(digits)["status"] == "different"
+    toolset.caller_texts = [f"Es ACL {' '.join(digits + '8')}, ¿verdad?"]
+    assert check(digits)["status"] == "different"
+    toolset.caller_texts = [
+        f"Es ACL {' '.join(digits)}.",
+        f"Perdón, era {' '.join(digits + '8')}, ¿verdad?",
+    ]
+    assert check(digits)["status"] == "different"
 
 
 def test_last_caller_texts_come_from_the_conversation() -> None:
