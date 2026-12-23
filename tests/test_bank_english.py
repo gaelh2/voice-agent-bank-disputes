@@ -144,6 +144,19 @@ def test_english_voice_profile_and_aura_default(monkeypatch: pytest.MonkeyPatch)
     assert localized.deepgram_language == "en-US"
     assert localized.cartesia_language == "en"
     assert localized.cartesia_voice_id == "english-voice"
+
+    spanish_custom = localized_voice_settings(
+        settings.model_copy(update={"deepgram_language": "es", "cartesia_language": "es"}),
+        "es-MX",
+    )
+    assert spanish_custom.deepgram_language == "es"
+    assert spanish_custom.cartesia_language == "es"
+    english_custom = localized_voice_settings(
+        settings.model_copy(update={"deepgram_language": "en", "cartesia_language": "en"}),
+        "en-US",
+    )
+    assert english_custom.deepgram_language == "en"
+    assert english_custom.cartesia_language == "en"
     monkeypatch.delenv("AURA_VOICE_EN", raising=False)
     monkeypatch.delenv("AURA_VOICE", raising=False)
     aura = create_aura_tts(localized, language="en-US")

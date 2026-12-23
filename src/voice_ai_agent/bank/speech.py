@@ -39,9 +39,26 @@ def localized_voice_settings(settings: VoiceAgentSettings, language: str) -> Voi
     """Aplica idioma STT/TTS y voz específica de la demo sin afectar el resto del pipeline."""
     defaults = _VOICE_DEFAULTS["en-US" if language.startswith("en") else "es-MX"]
     specific_voice = os.environ.get(str(defaults["voice_env"]), "").strip()
+    family = "en" if language.startswith("en") else "es"
+    specific_deepgram = os.environ.get(f"DEEPGRAM_LANGUAGE_{family.upper()}", "").strip()
+    specific_cartesia = os.environ.get(f"CARTESIA_LANGUAGE_{family.upper()}", "").strip()
     update: dict[str, str] = {
-        "deepgram_language": str(defaults["deepgram_language"]),
-        "cartesia_language": str(defaults["cartesia_language"]),
+        "deepgram_language": (
+            specific_deepgram
+            or (
+                settings.deepgram_language
+                if settings.deepgram_language.lower().startswith(family)
+                else str(defaults["deepgram_language"])
+            )
+        ),
+        "cartesia_language": (
+            specific_cartesia
+            or (
+                settings.cartesia_language
+                if settings.cartesia_language.lower().startswith(family)
+                else str(defaults["cartesia_language"])
+            )
+        ),
     }
     if specific_voice:
         update["cartesia_voice_id"] = specific_voice
