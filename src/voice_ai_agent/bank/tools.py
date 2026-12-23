@@ -419,11 +419,19 @@ class BankToolset:
         )
         plain_last = spoken_digit_runs(last_text) if last_text else []
         if not last and not plain_last and len(self.caller_texts) > 1:
-            last_text = " ".join(self.caller_texts[-3:-1])
-            last = _possible_digit_readings(last_text, max_length=max_length)
-            current_readings = _cumulative_digit_readings(last_text, max_length=max_length)
-            previous_endings = []
-            plain_last = spoken_digit_runs(last_text)
+            previous_text = self.caller_texts[-2]
+            previous_readings = [
+                *(_possible_digit_readings(previous_text, max_length=max_length)),
+                *(_cumulative_digit_readings(previous_text, max_length=max_length)),
+            ]
+            complete_readings = list(
+                dict.fromkeys(r for r in previous_readings if len(r) == max_length)
+            )
+            if complete_readings:
+                last = complete_readings
+                current_readings = []
+                previous_endings = []
+                plain_last = spoken_digit_runs(previous_text)
         if not last and not plain_last:
             heard_digits = str(args.get("heard_digits", ""))
             last = _possible_digit_readings(heard_digits, max_length=max_length)

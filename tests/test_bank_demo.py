@@ -243,6 +243,8 @@ def test_repeated_folio_is_compared_by_code() -> None:
     assert check(changed)["status"] == "different"
     toolset.caller_texts = [f"Es ACL {' '.join(digits)}.", "¿Lo anoté bien?"]
     assert check(changed)["status"] == "correct"
+    toolset.caller_texts = ["Sí, eran 348 pesos.", "¿Lo anoté bien?"]
+    assert toolset.dispatch("check_folio", {"heard_digits": ""})["error_code"] == "no_digits"
 
 
 def test_last_caller_texts_come_from_the_conversation() -> None:
