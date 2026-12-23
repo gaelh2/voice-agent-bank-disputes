@@ -399,7 +399,8 @@ class BankToolset:
             heard_digits = str(args.get("heard_digits", ""))
             last = _possible_digit_readings(heard_digits, max_length=max_length)
             plain_last = spoken_digit_runs(heard_digits)
-        if expected in last or expected in recent:
+        last_is_complete = any(len(reading) == max_length for reading in last)
+        if expected in last or (not last_is_complete and expected in recent):
             heard = expected
         else:
             heard = max([*last, "".join(plain_last)], key=len, default="")
