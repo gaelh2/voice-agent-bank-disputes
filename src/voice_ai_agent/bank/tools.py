@@ -428,7 +428,7 @@ class BankToolset:
                 if not reading or len(reading) >= max_length or not expected.endswith(reading):
                     continue
                 prefix = expected[: -len(reading)]
-                if any(ending.endswith(prefix) for ending in previous_endings):
+                if any(ending == prefix for ending in previous_endings):
                     return True
             return False
 
